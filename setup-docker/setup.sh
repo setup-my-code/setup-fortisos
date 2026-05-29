@@ -3,7 +3,6 @@
 set -e
 
 CODE_DIR="/usr/bin/code_1"
-SOURCE_DIR="/root/testdir"
 
 apt update
 
@@ -24,56 +23,42 @@ python3 -m pip install \
 
 mkdir -p "$CODE_DIR"
 
-cp "$SOURCE_DIR/client-status" "$CODE_DIR/"
-cp "$SOURCE_DIR/terminal_section" "$CODE_DIR/"
-cp "$SOURCE_DIR/client_status.cpython-314-x86_64-linux-gnu.so" "$CODE_DIR/"
-cp "$SOURCE_DIR/terminal_section.cpython-314-x86_64-linux-gnu.so" "$CODE_DIR/"
-
 chmod +x "$CODE_DIR/client-status"
 chmod +x "$CODE_DIR/terminal_section"
 
-chmod 755 "$CODE_DIR/client_status.cpython-314-x86_64-linux-gnu.so"
-chmod 755 "$CODE_DIR/terminal_section.cpython-314-x86_64-linux-gnu.so"
+chmod 755 "$CODE_DIR/client_status.cpython-314-x86_64-linux-gnu.so" 2>/dev/null || true
+chmod 755 "$CODE_DIR/terminal_section.cpython-314-x86_64-linux-gnu.so" 2>/dev/null || true
 
-cat >/etc/systemd/system/terminal_section.service <<'EOF'
+cat >/etc/systemd/system/terminal_section.service <<EOF
 [Unit]
 Description=Terminal Section
 After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/usr/bin/code_1
-ExecStart=/usr/bin/code_1/terminal_section
+WorkingDirectory=$CODE_DIR
+ExecStart=$CODE_DIR/terminal_section
 Restart=always
 RestartSec=5
-User=root
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-cat >/etc/systemd/system/client-status.service <<'EOF'
+cat >/etc/systemd/system/client-status.service <<EOF
 [Unit]
 Description=Client Status
 After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/usr/bin/code_1
-ExecStart=/usr/bin/code_1/client-status
+WorkingDirectory=$CODE_DIR
+ExecStart=$CODE_DIR/client-status
 Restart=always
 RestartSec=5
-User=root
 
 [Install]
 WantedBy=multi-user.target
-EOF
-
-grep -q "$CODE_DIR" /etc/profile || cat >> /etc/profile <<EOF
-
-export PATH=$CODE_DIR:\$PATH
-export PYTHONPATH=$CODE_DIR:\$PYTHONPATH
-export LD_LIBRARY_PATH=$CODE_DIR:\$LD_LIBRARY_PATH
 EOF
 
 systemctl daemon-reload
@@ -83,11 +68,3 @@ systemctl enable client-status.service
 
 systemctl restart terminal_section.service
 systemctl restart client-status.service
-rm setup.sh
-clear
-echo "====================================="
-echo "Setup Complete"
-echo "====================================="
-
-systemctl --no-pager --full status terminal_section.service || true
-systemctl --no-pager --full status client-status.service || true
